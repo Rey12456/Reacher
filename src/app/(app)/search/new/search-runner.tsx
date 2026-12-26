@@ -13,7 +13,7 @@ type StreamEvent =
   | { type: "done"; searchId: string }
   | { type: "error"; message: string };
 
-export function SearchRunner({ company, role, ask }: { company: string; role: string; ask: string }) {
+export function SearchRunner({ company, role, ask, level }: { company: string; role: string; ask: string; level: string }) {
   const router = useRouter();
   const started = useRef(false);
   const [step, setStep] = useState("Starting search");
@@ -30,7 +30,7 @@ export function SearchRunner({ company, role, ask }: { company: string; role: st
       const res = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company, role, ask }),
+        body: JSON.stringify({ company, role, ask, level }),
       });
       if (!res.headers.get("content-type")?.includes("ndjson")) {
         const json = await res.json().catch(() => ({}));
@@ -65,7 +65,7 @@ export function SearchRunner({ company, role, ask }: { company: string; role: st
         }
       }
     })().catch(() => setError("Lost connection to the search. Check Recent searches on the home page."));
-  }, [company, role, ask, router]);
+  }, [company, role, ask, level, router]);
 
   return (
     <div className="space-y-6">

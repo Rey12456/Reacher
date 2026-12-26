@@ -1,6 +1,6 @@
 // Pure search-pipeline logic: query building, snippet parsing, fact verification, ranking.
 // No I/O here, so it can be tested directly.
-import type { Fact, FactType, Label, Profile } from "@/lib/types";
+import type { Fact, FactType, Label, Level, Profile } from "@/lib/types";
 import type { SearchHit } from "@/lib/serper";
 
 export const MAX_QUERIES = 8;
@@ -19,7 +19,7 @@ export type Candidate = {
   possible: Fact[];
 };
 
-export type Ranked = Candidate & { label: Label; score: number; reason: string };
+export type Ranked = Candidate & { label: Label; score: number; reason: string; levelMatch: boolean };
 
 export const norm = (s: string) =>
   s
@@ -29,8 +29,33 @@ export const norm = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// Seniority from the title alone (snippets rarely show years of experience): 0 junior, 1 mid, 2 senior, 3 manager or above.
+export function seniority(title: string) {
+  const t = title.toLowerCase();
+  if (/\bassociate (director|vice president|vp|partner)\b/.test(t)) return 3;
+  if (/\b(intern|internship|junior|jr|entry|associate|assistant|graduate|apprentice|trainee|co-?op|new grad)\b/.test(t)) return 0;
+  if (/\b(manager|director|head of|head|vp|vice president|chief|president|founder|partner)\b/.test(t)) return 3;
+  if (/\b(senior|sr|staff|principal|lead|distinguished|fellow)\b/.test(t)) return 2;
+  return 1;
+}
+
+export function matchesLevel(c: { title: string; label: Label | "irrelevant" }, level: Level) {
+  if (level === "any") return true;
+  if (c.label === "recruiter") return false;
+  const s = seniority(c.title);
+  if (level === "manager") return c.label === "manager" || s === 3;
+  if (c.label === "manager" || s === 3) return false;
+  return level === "early" ? s <= 1 : s === 2;
+}
+
+const LEVEL_TERMS: Record<Exclude<Level, "any">, string> = {
+  early: '("Associate" OR "Junior" OR "Analyst" OR "Engineer I")',
+  experienced: '("Senior" OR "Staff" OR "Principal" OR "Lead")',
+  manager: '("Manager" OR "Director" OR "Head of" OR "VP")',
+};
+
 // One query per shared fact (schools first, the strongest signal), then a plain role query.
-export function buildQueries(profile: Pick<Profile, "schools" | "employers" | "city">, company: string, role: string) {
+export function buildQueries(profile: Pick<Profile, "schools" | "employers" | "city">, company: string, role: string, level: Level = "any") {
   const base = `site:linkedin.com/in "${company}" "${role}"`;
   const facts: Fact[] = [
     ...profile.schools.slice(0, 3).map((s) => ({ type: "school" as const, value: s.name })),
@@ -43,6 +68,8 @@ export function buildQueries(profile: Pick<Profile, "schools" | "employers" | "c
   ].filter((f) => f.value?.trim());
   const planned: PlannedQuery[] = facts.slice(0, MAX_QUERIES - 1).map((fact) => ({ fact, q: `${base} "${fact.value}"` }));
   planned.push({ fact: null, q: base });
+  // Managers rarely carry the target role's exact title, so add a query aimed at the chosen level.
+  if (level !== "any") planned.push({ fact: null, q: `site:linkedin.com/in "${company}" ${LEVEL_TERMS[level]} "${role.split(" ").slice(-1)[0]}"` });
   return planned;
 }
 
@@ -116,7 +143,7 @@ export function describeFacts(facts: Fact[]) {
 }
 
 // Verified connections dominate; unconfirmed ones only break ties; peers/managers beat recruiters.
-export function rank(candidates: Candidate[], labels: Map<string, Label | "irrelevant">): Ranked[] {
+export function rank(candidates: Candidate[], labels: Map<string, Label | "irrelevant">, level: Level = "any"): Ranked[] {
   const scored = candidates
     .map((c) => {
       const label = labels.get(c.url) ?? "peer";
@@ -124,15 +151,15 @@ export function rank(candidates: Candidate[], labels: Map<string, Label | "irrel
       const verified = c.verified.reduce((s, f) => s + WEIGHT[f.type], 0);
       const possible = c.possible.reduce((s, f) => s + WEIGHT[f.type], 0);
       const score = verified * 10 + possible + (label === "recruiter" ? 0 : 0.5);
-      return { ...c, label, score, reason: "" };
+      return { ...c, label, score, reason: "", levelMatch: matchesLevel({ title: c.title, label }, level) };
     })
     .filter((c): c is Ranked => c !== null)
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => Number(b.levelMatch) - Number(a.levelMatch) || b.score - a.score);
 
   const out: Ranked[] = [];
   let recruiters = 0;
   for (const c of scored) {
-    if (c.label === "recruiter" && recruiters++ >= 1) continue;
+    if (c.label === "recruiter" && level === "any" && recruiters++ >= 1) continue;
     out.push({ ...c, reason: buildReason(c) });
     if (out.length === MAX_RESULTS) break;
   }
@@ -144,6 +171,7 @@ function buildReason(c: Omit<Ranked, "reason">) {
   if (c.verified.length) parts.push(`Shared ${describeFacts(c.verified)}`);
   if (c.possible.length) parts.push(`Possibly shared ${describeFacts(c.possible)}, check their profile`);
   if (!parts.length) parts.push("No shared connection found");
+  if (!c.levelMatch) parts.push("Outside the career level you picked");
   parts.push(c.label === "manager" ? "Likely senior to the role" : c.label === "recruiter" ? "Recruiter" : "Works in the role");
   return parts.join(" · ");
 }

@@ -15,6 +15,14 @@ export type FactType = "school" | "employer" | "city";
 export type Fact = { type: FactType; value: string };
 
 export type Ask = "chat" | "advice" | "referral";
+// Who the user wants to reach: anyone, people early in their career, experienced people (~5-10 yrs), or managers/leaders.
+export type Level = "any" | "early" | "experienced" | "manager";
+export const LEVELS: { value: Level; label: string }[] = [
+  { value: "any", label: "Anyone" },
+  { value: "early", label: "Early career (peers)" },
+  { value: "experienced", label: "Experienced (5-10 yrs)" },
+  { value: "manager", label: "Managers & leaders" },
+];
 export type Label = "peer" | "manager" | "recruiter";
 export type Status = "not_sent" | "sent" | "accepted" | "replied" | "no_response";
 

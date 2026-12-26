@@ -4,11 +4,12 @@ import { buildQueries, collectCandidates, rank } from "@/lib/pipeline";
 import { labelCandidates } from "@/lib/labels";
 import { writeDrafts } from "@/lib/drafts";
 import { track } from "@/lib/track";
-import type { Ask, Profile } from "@/lib/types";
+import { LEVELS, type Ask, type Level, type Profile } from "@/lib/types";
 
 export const maxDuration = 60;
 
 const ASKS: Ask[] = ["chat", "advice", "referral"];
+const LEVEL_VALUES = LEVELS.map((l) => l.value);
 const DRAFT_CONCURRENCY = 3;
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
   const company = String(body.company ?? "").trim().slice(0, 100);
   const role = String(body.role ?? "").trim().slice(0, 100);
   const ask: Ask = ASKS.includes(body.ask) ? body.ask : "chat";
+  const level: Level = LEVEL_VALUES.includes(body.level) ? body.level : "any";
   if (!company || !role) return Response.json({ error: "Company and role are required" }, { status: 400 });
 
   const { data: profile } = await supabase.from("profiles").select("*").eq("user_id", user.id).maybeSingle<Profile>();
@@ -32,7 +34,8 @@ export async function POST(request: Request) {
 
   // Same company+role within 24 hours: reuse the saved result instead of spending queries.
   const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
-  const { data: recent } = await supabase
+  // The saved search does not record a level, so only "any" can reuse it.
+  const { data: recent } = level !== "any" ? { data: null } : await supabase
     .from("searches")
     .select("id")
     .eq("user_id", user.id)
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
       try {
         send({ type: "started", searchId: search.id });
 
-        const planned = buildQueries(profile, company, role);
+        const planned = buildQueries(profile, company, role, level);
         send({ type: "progress", step: `Searching for people at ${company}`, pct: 20 });
         let freshQueries = 0;
         const settled = await Promise.allSettled(
@@ -93,7 +96,7 @@ export async function POST(request: Request) {
         const { candidates } = collectCandidates(results, company);
         send({ type: "progress", step: `Checking ${candidates.length} profiles`, pct: 45 });
         const labels = await labelCandidates(candidates, role);
-        const ranked = rank(candidates, labels);
+        const ranked = rank(candidates, labels, level);
 
         if (!ranked.length) {
           send({ type: "progress", step: "No matching people found", pct: 100 });
@@ -169,6 +172,8 @@ export async function POST(request: Request) {
           queries: planned.length,
           fresh_queries: freshQueries,
           ask,
+          level,
+          level_matches: ranked.filter((r) => r.levelMatch).length,
           duration_ms: Date.now() - started,
         });
         send({ type: "done", searchId: search.id });
