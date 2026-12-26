@@ -1,4 +1,4 @@
-import { GoogleButton } from "./google-button";
+import { SignInButtons } from "./sign-in-buttons";
 
 export default async function LoginPage(props: PageProps<"/login">) {
   const { error } = await props.searchParams;
@@ -19,7 +19,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
           Sign-in didn&apos;t complete. Please try again.
         </p>
       )}
-      <GoogleButton />
+      <SignInButtons />
     </main>
   );
 }

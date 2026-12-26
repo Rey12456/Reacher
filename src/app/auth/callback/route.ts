@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { track } from "@/lib/track";
 
-// Google sends the user back here with a one-time code, exchanged for a session cookie.
+// The sign-in provider (Google or LinkedIn) sends the user back here with a one-time code, exchanged for a session cookie.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");

@@ -16,6 +16,11 @@ Enter a company and role, and get up to 10 people most worth contacting there. E
    - On the OAuth consent screen, set the publishing status to **In production**. Otherwise only manually added test users can sign in. The basic scopes (email, profile) don't need Google verification.
    - In Supabase, go to Authentication → Providers → Google and paste the client ID and secret.
    - In Supabase, go to Authentication → URL Configuration. Set the Site URL to your app's URL, and add `http://localhost:3000/auth/callback` and `https://<your-vercel-domain>/auth/callback` to the redirect URLs.
+   - **LinkedIn sign-in (optional):**
+   - In the LinkedIn developer portal, create an app and add the *Sign In with LinkedIn using OpenID Connect* product. It's approved instantly.
+   - Under Auth, add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URL.
+   - In Supabase, go to Authentication → Providers → LinkedIn (OIDC) and paste the client ID and secret.
+   - Sign-in gives Reacher only a name and email. Your schools, employers and city still come from your resume on the Profile page.
 3. **Env:** copy `.env.example` to `.env.local` and fill it in.
 4. **Run:** `npm install && npm run dev`, then open http://localhost:3000.
 5. **Deploy:** import the repo into Vercel and add the same env vars.
