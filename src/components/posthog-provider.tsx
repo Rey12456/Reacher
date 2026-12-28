@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 
 // Browser analytics. Mounted only for signed-in users who accepted the welcome page.
-// No autocapture and no session recording: pages show resume details, names and drafts.
+// No autocapture. Session recording is on (project setting) for this demo: pages show resume details, names and drafts.
 export function PostHogProvider({ apiKey, host, userId }: { apiKey: string; host: string; userId: string }) {
   const pathname = usePathname();
 
@@ -14,7 +14,6 @@ export function PostHogProvider({ apiKey, host, userId }: { apiKey: string; host
     posthog.init(apiKey, {
       api_host: host,
       autocapture: false,
-      disable_session_recording: true,
       capture_pageview: false,
       capture_pageleave: true,
       person_profiles: "identified_only",
