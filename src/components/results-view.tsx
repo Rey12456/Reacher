@@ -247,27 +247,25 @@ function Detail({ row, onPatch }: { row: ResultRow; onPatch: (p: Patch) => void 
           </button>
         }
       />
-      {status === "accepted" && (
-        <div className="panel border-stone-200 p-5">
-          <label htmlFor="personalize" className="lbl">
-            Personalize the message
-          </label>
-          <p className="mt-1 text-sm text-stone-600">
-            They accepted. Open their LinkedIn profile, copy their Experience section and paste it here. The message above is rewritten around what they&apos;ve actually done. The pasted text isn&apos;t saved.
-          </p>
-          <textarea
-            id="personalize"
-            className="input mt-3 !text-base leading-relaxed"
-            rows={5}
-            value={pasted}
-            onChange={(e) => setPasted(e.target.value)}
-            placeholder="Paste their Experience section"
-          />
-          <button className="btn mt-3" disabled={personalizing || pasted.trim().length < 40} onClick={personalize}>
-            {personalizing ? "Rewriting…" : "Rewrite message"}
-          </button>
-        </div>
-      )}
+      <div className="panel border-stone-200 p-5">
+        <label htmlFor="personalize" className="lbl">
+          Personalize the message
+        </label>
+        <p className="mt-1 text-sm text-stone-600">
+          Use this once they accept. Open their LinkedIn profile, copy their Experience section and paste it here. The message above is rewritten around what they&apos;ve actually done. The pasted text isn&apos;t saved.
+        </p>
+        <textarea
+          id="personalize"
+          className="input mt-3 !text-base leading-relaxed"
+          rows={5}
+          value={pasted}
+          onChange={(e) => setPasted(e.target.value)}
+          placeholder="Paste their Experience section"
+        />
+        <button className="btn mt-3" disabled={personalizing || pasted.trim().length < 40} onClick={personalize}>
+          {personalizing ? "Rewriting…" : "Rewrite message"}
+        </button>
+      </div>
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
