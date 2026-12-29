@@ -19,7 +19,7 @@ export function effectiveAsk(ask: Ask, verified: Fact[]): Ask {
 }
 
 const ASK_TEXT: Record<Ask, (role: string, company: string) => string> = {
-  chat: () => "a 30-minute chat about their work and team",
+  chat: () => "a short chat about what their role, team and the company are like day to day",
   advice: (role, company) => `brief advice on landing a ${role} role at ${company}`,
   referral: (role) => `whether they'd be open to referring them for a ${role} opening, after a short chat`,
 };
@@ -34,11 +34,11 @@ Verified shared facts (the ONLY connection you may mention): ${facts}.
 The ask: ${ASK_TEXT[ask](input.role, input.company)}.
 
 Write two drafts:
-1. "note": a LinkedIn connection request note, at most ${NOTE_LIMIT} characters including spaces. Greet them by first name (keep multi-part given names like "Myung Soo" whole; fix all-lowercase names).
-2. "message": a first message to send after they accept, 60-120 words, warm and specific, ending with the ask and signed with the sender's first name.
+1. "note": a LinkedIn connection request note, HARD LIMIT ${NOTE_LIMIT} characters including spaces (aim for 170-195). Greet them by first name (keep multi-part given names like "Myung Soo" whole; fix all-lowercase names). It must be genuinely curious about their CURRENT experience: what their role involves day to day, how their team works, or what working at ${input.company} is like, and why the sender wants to know (deciding on a ${input.role} path there). Ask one simple question about THEIR role exactly as titled above (never call them by the sender's target role). Do not summarize the sender's resume or the recipient's career path. A verified shared fact may appear in at most one short clause, never as the focus.
+2. "message": a first message to send after they accept, 60-120 words, conversational and curious. Ask about their day-to-day work in their own title, how their team collaborates, and their experience of the company's culture, and say these would help the sender's own career decision. End with the ask and sign with the sender's first name. Do not dwell on the sender's background or the recipient's past roles.
 Rules:
 - Never invent or imply any connection, shared history or fact beyond the verified list. If the list is NONE, mention no connection at all.
-- Never claim knowledge of the recipient's own work, team, projects or impact, and never praise it. You only know their name and title.
+- Never claim knowledge of the recipient's own work, team, projects or impact, and never praise it. You only know their name and title, so ask about their role and team instead of describing them.
 - Never claim the sender has been following, admiring or reading anything. Only use what "About the sender" says.
 - Write the role and company in full (no abbreviations like "SE" or "SWE"). School abbreviations in common use (e.g. CMU) are fine.
 - Plain, direct, human. No flattery, no clichés, no emojis.
