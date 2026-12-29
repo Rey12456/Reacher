@@ -96,7 +96,31 @@ function Detail({ row, onPatch }: { row: ResultRow; onPatch: (p: Patch) => void 
   const [confirming, setConfirming] = useState<string | null>(null);
   const [copied, setCopied] = useState<"note" | "message" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pasted, setPasted] = useState("");
+  const [personalizing, setPersonalizing] = useState(false);
   const status = c.status;
+
+  // Rewrites the follow-up from experience text pasted off their profile. The pasted text is not saved.
+  async function personalize() {
+    setPersonalizing(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/results/${row.id}/personalize`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile_text: pasted }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Couldn't rewrite the message.");
+      setMessage(json.message_text);
+      onPatch({ message_text: json.message_text });
+      setPasted("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't rewrite the message.");
+    } finally {
+      setPersonalizing(false);
+    }
+  }
 
   async function changeStatus(next: Status) {
     const prev = status;
@@ -223,6 +247,27 @@ function Detail({ row, onPatch }: { row: ResultRow; onPatch: (p: Patch) => void 
           </button>
         }
       />
+      {status === "accepted" && (
+        <div className="panel border-stone-200 p-5">
+          <label htmlFor="personalize" className="lbl">
+            Personalize the message
+          </label>
+          <p className="mt-1 text-sm text-stone-600">
+            They accepted. Open their LinkedIn profile, copy their Experience section and paste it here. The message above is rewritten around what they&apos;ve actually done. The pasted text isn&apos;t saved.
+          </p>
+          <textarea
+            id="personalize"
+            className="input mt-3 !text-base leading-relaxed"
+            rows={5}
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+            placeholder="Paste their Experience section"
+          />
+          <button className="btn mt-3" disabled={personalizing || pasted.trim().length < 40} onClick={personalize}>
+            {personalizing ? "Rewriting…" : "Rewrite message"}
+          </button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}

@@ -14,7 +14,7 @@ async function consent() {
 
 const POINTS: [string, string][] = [
   ["Your resume", "The file is read once and never stored. We keep its text and the profile pulled from it (schools, employers, city, a short summary), which you can edit."],
-  ["Searches", "Your company, role, schools, past employers and city are sent to Serper (Google search). Your profile and the people found are sent to Groq to write drafts."],
+  ["Searches", "Your company, role, schools, past employers and city are sent to Serper (Google search). Your profile and the people found are sent to Groq to write drafts. If you use Personalize, the profile text you paste is sent too, and not saved."],
   ["Usage counts", "We log actions like “search run” or “status changed”, and which pages you visit, to see whether Reacher is useful (via Supabase and PostHog). No session recordings, and never your resume or messages."],
   ["Sending", "Nothing is sent for you. You open LinkedIn and send every message yourself."],
   ["Deleting", "You can delete your account and all your data anytime from the Profile page."],
